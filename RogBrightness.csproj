@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>ROG Parlaklık Kontrol</AssemblyName>
+    <RootNamespace>RogBrightness</RootNamespace>
+    <Title>ROG Strix Display</Title>
+    <Description>ASUS ROG Strix XG27ACMES ve DDC/CI monitörler için görüntü, renk, ses, Gündüz/Gece/Oyun ve yüzen HUD paneli.</Description>
+    <Version>4.0.0</Version>
+    <ApplicationIcon>Assets\rog_icon.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\rog_icon.png" />
+    <Resource Include="Assets\rog_icon.ico" />
+  </ItemGroup>
+
+</Project>

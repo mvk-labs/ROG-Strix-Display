@@ -1,0 +1,203 @@
+<Window x:Class="RogBrightness.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ROG Strix HUD"
+        Icon="pack://application:,,,/Assets/rog_icon.ico"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight"
+        Left="18"
+        Top="90"
+        SizeChanged="OverlayWindow_SizeChanged"
+        PreviewMouseWheel="Window_PreviewMouseWheel">
+
+    <Window.Resources>
+        <Style TargetType="ToolTip">
+            <Setter Property="Background" Value="{DynamicResource BgCard}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Padding" Value="9,5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToolTip">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="HudChip" TargetType="Border">
+            <Setter Property="Width" Value="21"/>
+            <Setter Property="Height" Value="21"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Background" Value="{DynamicResource BgCardAlt}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource BgHover}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="HudMenuItem" TargetType="MenuItem">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="3" Margin="4,1" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHover}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="HudMenuSeparator" TargetType="Separator">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Separator">
+                        <Border Height="1" Background="{DynamicResource DividerLine}" Margin="10,4"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <ContextMenu x:Key="HudContextMenu" Opened="HudContextMenu_Opened">
+            <ContextMenu.Template>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="6" Padding="0,4">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.4" Color="#000000"/>
+                        </Border.Effect>
+                        <StackPanel IsItemsHost="True"/>
+                    </Border>
+                </ControlTemplate>
+            </ContextMenu.Template>
+            <MenuItem Header="↗  ROG Strix Display'i Aç" FontWeight="Bold" Style="{StaticResource HudMenuItem}" Click="MenuOpenMain_Click"/>
+            <Separator Style="{StaticResource HudMenuSeparator}"/>
+            <MenuItem Header="Otomatik Mod" Style="{StaticResource HudMenuItem}" Click="MenuAuto_Click"/>
+            <MenuItem Header="Gündüz Modu" Style="{StaticResource HudMenuItem}" Click="MenuDay_Click"/>
+            <MenuItem Header="Gece Modu" Style="{StaticResource HudMenuItem}" Click="MenuNight_Click"/>
+            <MenuItem Header="Oyun Modu" Style="{StaticResource HudMenuItem}" Click="MenuGame_Click"/>
+            <Separator Style="{StaticResource HudMenuSeparator}"/>
+            <MenuItem Header="Parlaklık %25" Style="{StaticResource HudMenuItem}" Click="MenuB25_Click"/>
+            <MenuItem Header="Parlaklık %50" Style="{StaticResource HudMenuItem}" Click="MenuB50_Click"/>
+            <MenuItem Header="Parlaklık %75" Style="{StaticResource HudMenuItem}" Click="MenuB75_Click"/>
+            <MenuItem Header="Parlaklık %100" Style="{StaticResource HudMenuItem}" Click="MenuB100_Click"/>
+            <Separator Style="{StaticResource HudMenuSeparator}"/>
+            <MenuItem Header="⏾  Ekranı Karart (Ctrl+Alt+K)" Style="{StaticResource HudMenuItem}" Click="MenuBlackout_Click"/>
+            <Separator Style="{StaticResource HudMenuSeparator}"/>
+            <MenuItem x:Name="MenuToggleCollapse" Header="‹  Logoya Küçült" Style="{StaticResource HudMenuItem}" Click="MenuToggleCollapse_Click"/>
+            <MenuItem Header="✕  HUD'u Gizle" Style="{StaticResource HudMenuItem}" Click="MenuHide_Click"/>
+        </ContextMenu>
+    </Window.Resources>
+
+    <Border x:Name="OuterPill"
+            Margin="16"
+            Background="{DynamicResource HudBg}"
+            BorderBrush="{DynamicResource Accent}"
+            BorderThickness="1.4"
+            CornerRadius="6"
+            Padding="5"
+            Cursor="Hand"
+            ContextMenu="{StaticResource HudContextMenu}"
+            ToolTip="Tıkla: Aç/Küçült  •  Tekerlek: Parlaklık  •  Çift tık / Sağ tık: Aç  •  Sürükle: Taşı"
+            PreviewMouseLeftButtonDown="Pill_MouseDown"
+            PreviewMouseMove="Pill_MouseMove"
+            PreviewMouseLeftButtonUp="Pill_MouseUp">
+
+        <Border.Effect>
+            <DropShadowEffect x:Name="PillShadow" BlurRadius="10" ShadowDepth="2" Opacity="0.38" Color="#000000"/>
+        </Border.Effect>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <Border x:Name="LogoBubble"
+                    Grid.Column="0"
+                    Width="28" Height="28"
+                    CornerRadius="4"
+                    Background="{DynamicResource AccentDim}"
+                    BorderBrush="{DynamicResource BorderStrong}"
+                    BorderThickness="1"
+                    VerticalAlignment="Center">
+                <Image Source="pack://application:,,,/Assets/rog_icon.png"
+                       Width="22" Height="22"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       RenderOptions.BitmapScalingMode="HighQuality"/>
+            </Border>
+
+            <StackPanel x:Name="ExpandedPanel"
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center"
+                        Margin="8,0,2,0">
+
+                <StackPanel x:Name="ActionsLeft" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed" Margin="0,0,8,0">
+                    <Border Style="{StaticResource HudChip}" Tag="collapse" Margin="0,0,4,0" ToolTip="Logoya küçült" MouseLeftButtonDown="ActionCollapse_Click">
+                        <TextBlock Text="›" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
+                    </Border>
+                    <Border Style="{StaticResource HudChip}" Tag="open" Margin="0,0,4,0" ToolTip="ROG Strix Display'i aç" MouseLeftButtonDown="ActionOpenMain_Click">
+                        <TextBlock Text="↗" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/>
+                    </Border>
+                    <Border Style="{StaticResource HudChip}" Tag="blackout" ToolTip="Ekranı karart (Ctrl+Alt+K)" MouseLeftButtonDown="ActionBlackout_Click">
+                        <TextBlock Text="⏾" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,9,0">
+                    <Ellipse x:Name="DotMode" Width="6" Height="6" Fill="{DynamicResource Accent}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtMode" Text="Gündüz" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <Border Width="1" Height="13" Background="{DynamicResource DividerLine}" Margin="0,0,9,0"/>
+
+                <Border Style="{StaticResource HudChip}" Tag="minus" Margin="0,0,6,0" ToolTip="Parlaklığı azalt" MouseLeftButtonDown="ActionMinus_Click">
+                    <TextBlock Text="−" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/>
+                </Border>
+
+                <TextBlock x:Name="TxtBrightness" Text="—%" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" MinWidth="36" TextAlignment="Center" VerticalAlignment="Center"/>
+
+                <Border Style="{StaticResource HudChip}" Tag="plus" Margin="6,0,8,0" ToolTip="Parlaklığı artır" MouseLeftButtonDown="ActionPlus_Click">
+                    <TextBlock Text="+" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/>
+                </Border>
+
+                <StackPanel x:Name="ActionsRight" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Style="{StaticResource HudChip}" Tag="blackout" Margin="0,0,4,0" ToolTip="Ekranı karart (Ctrl+Alt+K)" MouseLeftButtonDown="ActionBlackout_Click">
+                        <TextBlock Text="⏾" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <Border Style="{StaticResource HudChip}" Tag="open" Margin="0,0,4,0" ToolTip="ROG Strix Display'i aç" MouseLeftButtonDown="ActionOpenMain_Click">
+                        <TextBlock Text="↗" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/>
+                    </Border>
+                    <Border Style="{StaticResource HudChip}" Tag="collapse" ToolTip="Logoya küçült" MouseLeftButtonDown="ActionCollapse_Click">
+                        <TextBlock Text="‹" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

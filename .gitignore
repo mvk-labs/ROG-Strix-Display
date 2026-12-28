@@ -1,0 +1,26 @@
+# .NET / Visual Studio build outputs
+bin/
+obj/
+*.user
+*.suo
+*.cache
+*.log
+*.pdb
+
+# Local runtime config / personal settings
+config.json
+config.json.bak
+error.log
+
+# Staging / publish folders
+dist/
+publish/
+_staging*/
+*.zip
+
+# IDE & OS
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
