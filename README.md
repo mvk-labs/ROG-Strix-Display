@@ -67,7 +67,7 @@ ASUS ROG Strix **XG27ACMES** başta olmak üzere **DDC/CI** destekli harici moni
 
 ### Kaynak Koddan Derleme
 ```powershell
-git clone https://github.com/Pikachu-dev-star/ROG-Strix-Display.git
+git clone https://github.com/mvk-labs/ROG-Strix-Display.git
 cd ROG-Strix-Display
 dotnet publish RogBrightness.csproj -c Release -r win-x64 --self-contained false -o ./publish
 ```
