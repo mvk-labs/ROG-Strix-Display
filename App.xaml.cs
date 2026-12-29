@@ -142,9 +142,12 @@ public partial class App : System.Windows.Application
         var (_, dwcEntries) = GameDetectorService.LoadDwcGames();
         var activeGame = GameDetectorService.DetectRunningGame(cfg.Games, cfg.DetectD3dFullscreen, cfg.UseDwcGameList);
 
+        var mediaBlocked = MediaGuardService.ShouldBlockIdleBlackout(
+            cfg.Games, cfg.DetectD3dFullscreen, cfg.UseDwcGameList, out var mediaReason);
+
         var report = string.Join(Environment.NewLine, new[]
         {
-            "ROG STRIX DISPLAY v3.9 SELF-TEST OK",
+            "ROG STRIX DISPLAY v4.1 SELF-TEST OK",
             $"ConfigPath: {ConfigService.ConfigPath}",
             $"MonitorsFound: {monitors.Count}",
             $"Monitors: {string.Join(" | ", monitors.Select(m => $"{m.Model}@{m.Device} B={m.Brightness}% C={m.Contrast}% Primary={m.IsPrimary}"))}",
@@ -152,6 +155,7 @@ public partial class App : System.Windows.Application
             $"DwcGamesCount: {dwcEntries.Count}",
             $"UserGamesCount: {cfg.Games.Count}",
             $"ActiveGame: {activeGame ?? "none"}",
+            $"MediaGuardBlocked: {mediaBlocked} ({(string.IsNullOrEmpty(mediaReason) ? "clear" : mediaReason)})",
             $"StartupEnabled: {StartupService.IsEnabled()}",
         });
 

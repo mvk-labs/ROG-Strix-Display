@@ -74,6 +74,9 @@ public sealed class AppConfig
     [JsonPropertyName("idle_blackout_minutes")]
     public int IdleBlackoutMinutes { get; set; } = 0;
 
+    [JsonPropertyName("prevent_blackout_on_media")]
+    public bool PreventBlackoutOnMedia { get; set; } = true;
+
     [JsonPropertyName("app_profiles")]
     public List<AppBrightnessProfile> AppProfiles { get; set; } = new();
 

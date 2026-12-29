@@ -363,6 +363,7 @@ public partial class MainWindow : Window
         ChkStartMin.IsChecked = _config.StartMinimized;
         ChkAutostart.IsChecked = StartupService.IsEnabled();
         ChkHotkeys.IsChecked = _config.EnableHotkeys;
+        ChkPreventMediaBlackout.IsChecked = _config.PreventBlackoutOnMedia;
         ChkAllMonitors.IsChecked = _config.ApplyToAllMonitors;
 
         TxtPreferredModel.Text = _config.PreferredModel;
@@ -972,9 +973,13 @@ public partial class MainWindow : Window
             var idleMs = GetSystemIdleMs();
             if (idleMs >= (ulong)_config.IdleBlackoutMinutes * 60_000UL)
             {
-                var gameRunning = GameDetectorService.DetectRunningGame(
-                    _config.Games, _config.DetectD3dFullscreen, _config.UseDwcGameList);
-                if (string.IsNullOrEmpty(gameRunning))
+                var blocked = _config.PreventBlackoutOnMedia
+                    ? MediaGuardService.ShouldBlockIdleBlackout(
+                        _config.Games, _config.DetectD3dFullscreen, _config.UseDwcGameList, out _)
+                    : !string.IsNullOrEmpty(GameDetectorService.DetectRunningGame(
+                        _config.Games, _config.DetectD3dFullscreen, _config.UseDwcGameList));
+
+                if (!blocked)
                 {
                     Dispatcher.BeginInvoke(() => EnterBlackout(fromIdle: true));
                     return;
@@ -1707,6 +1712,7 @@ public partial class MainWindow : Window
         _config.MinimizeToTray = ChkTray.IsChecked == true;
         _config.StartMinimized = ChkStartMin.IsChecked == true;
         _config.EnableHotkeys = ChkHotkeys.IsChecked == true;
+        _config.PreventBlackoutOnMedia = ChkPreventMediaBlackout.IsChecked == true;
         _config.ApplyToAllMonitors = ChkAllMonitors.IsChecked == true;
 
         var wantOverlay = ChkOverlay.IsChecked == true;
@@ -2004,6 +2010,7 @@ public partial class MainWindow : Window
         _config.StartMinimized = def.StartMinimized;
         _config.ShowMiniOverlay = def.ShowMiniOverlay;
         _config.EnableHotkeys = def.EnableHotkeys;
+        _config.PreventBlackoutOnMedia = def.PreventBlackoutOnMedia;
         _config.ApplyToAllMonitors = def.ApplyToAllMonitors;
         _config.DayStart = def.DayStart;
         _config.NightStart = def.NightStart;

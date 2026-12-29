@@ -897,6 +897,17 @@
                                         <CheckBox x:Name="ChkHotkeys" Grid.Column="1" VerticalAlignment="Center" Click="SettingToggle_Click"/>
                                     </Grid>
                                 </Border>
+
+                                <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="4" Padding="13,10" Margin="0,0,5,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <TextBlock Text="Dizi / Video / Oyunda Engelle" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                            <TextBlock Text="Netflix, Prime, YouTube, ses veya oyunda karartmaz" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="ChkPreventMediaBlackout" Grid.Column="1" VerticalAlignment="Center" Click="SettingToggle_Click"/>
+                                    </Grid>
+                                </Border>
                             </UniformGrid>
 
                             <!-- DONANIM VE GELİŞMİŞ -->
@@ -930,7 +941,7 @@
                                     </Grid>
                                     <CheckBox x:Name="ChkAllMonitors" Content="Birden fazla DDC/CI monitör varsa hepsine uygula" Margin="0,0,0,12" Click="SettingToggle_Click"/>
                                     <Grid>
-                                        <TextBlock Text="ROG Strix Display • Sürüm 4.0.0" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="ROG Strix Display • Sürüm 4.1.0" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                             <Button Content="Varsayılanlara Dön" Style="{StaticResource DarkButton}" Margin="0,0,8,0" Click="BtnResetDefaults_Click"/>
                                             <Button Content="Ayarları Kaydet" Style="{StaticResource AccentButton}" MinWidth="130" Click="BtnSaveAdvanced_Click"/>

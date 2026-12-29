@@ -4,7 +4,7 @@ ASUS ROG Strix **XG27ACMES** başta olmak üzere **DDC/CI** destekli harici moni
 
 **ASUS DisplayWidget Center** olmadan bağımsız çalışır; parlaklık, kontrast, renk sıcaklığı, doygunluk, keskinlik, gamma, ses ve giriş kaynağını doğrudan donanımdan (**MCCS / Win32 `dxva2.dll`**) kontrol eder.
 
-> **Sürüm:** `v4.0.0` • **Platform:** Windows 10 / 11 (x64, `.NET 8 Desktop Runtime`)
+> **Sürüm:** `v4.1.0` • **Platform:** Windows 10 / 11 (x64, `.NET 8 Desktop Runtime`)
 
 ---
 
@@ -25,9 +25,10 @@ ASUS ROG Strix **XG27ACMES** başta olmak üzere **DDC/CI** destekli harici moni
 - **Uygulamaya Özel Parlaklık & Kontrast (`v4.0.0`):**
   - Oyun çalışmıyorken seçtiğin `.exe` uygulamaları (ör. `photoshop.exe`, `acad.exe`, `chrome.exe`) açıldığında otomatik özel parlaklık/kontrast profiline geçer.
 
-- **Sadece Seçili Monitörü Karartma (Blackout) & Boşta Karartma (`v4.0.0`):**
+- **Sadece Seçili Monitörü Karartma (Blackout) & Akıllı Medya Koruması (`v4.1.0`):**
   - Çift monitörde laptop ekranını açık bırakıp yalnızca seçili ASUS monitörü tam siyah perde + `%0` arka ışığa indirir (`Ctrl+Alt+K`).
-  - Boşta kalınca otomatik karartma (`Kapalı / 5 / 10 / 15 / 30 dk`): fare/klavye hareket edince anında uyanır. Oyun açıkken devreye girmez.
+  - Boşta kalınca otomatik karartma (`Kapalı / 5 / 10 / 15 / 30 dk`): fare/klavye hareket edince anında uyanır.
+  - **Dizi / Video / Oyunda Engelle (`MediaGuardService`):** Netflix, Prime Video, Disney+, YouTube, BluTV, Exxen, VLC vb. medya oynatıcılar, tam ekran video/sunum, oyunlar veya hoparlör/kulaklıktan aktif ses çaldığı sürece (`30 sn` sessiz sahne tamponu ile) ekran **otomatik kararmaz**.
 
 - **Yüzen Mini HUD & Temalı Sistem Tepsisi:**
   - Ekran kenarına göre otomatik açılış yönü değiştiren, sürüklenebilir, tekerlekle parlaklık ayarlanan küçük yüzen HUD.
@@ -58,7 +59,7 @@ ASUS ROG Strix **XG27ACMES** başta olmak üzere **DDC/CI** destekli harici moni
 ## Kurulum & Çalıştırma
 
 ### Hazır Sürüm (Önerilen)
-1. **Releases** bölümünden **`ROG-Strix-Display-v4.0.0-win-x64.zip`** dosyasını indir ve bir klasöre çıkart.
+1. **Releases** bölümünden **`ROG-Strix-Display-v4.1.0-win-x64.zip`** dosyasını indir ve bir klasöre çıkart.
 2. Sisteminde [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0) kurulu olduğundan emin ol.
 3. **`ROG Parlaklık Kontrol.exe`** dosyasını çalıştır.
 4. Monitör OSD menüsünde **DDC/CI** özelliğinin açık olduğundan emin ol.
