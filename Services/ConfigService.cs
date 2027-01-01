@@ -40,8 +40,11 @@ public static class ConfigService
     }
 
     private static readonly object SaveLock = new();
+    private static readonly object FileIoLock = new();
     private static int _saveScheduled;
     private static string? _pendingJson;
+    private static long _pendingVersion;
+    private static long _writtenVersion;
 
     public static void Save(AppConfig cfg)
     {
@@ -52,71 +55,49 @@ public static class ConfigService
             lock (SaveLock)
             {
                 _pendingJson = json;
+                _pendingVersion++;
             }
-            if (System.Threading.Interlocked.Exchange(ref _saveScheduled, 1) == 0)
-            {
-                System.Threading.Tasks.Task.Run(() =>
-                {
-                    try
-                    {
-                        while (true)
-                        {
-                            System.Threading.Thread.Sleep(180);
-                            string? toWrite;
-                            lock (SaveLock)
-                            {
-                                toWrite = _pendingJson;
-                                _pendingJson = null;
-                            }
-                            if (toWrite == null) break;
-                            var tmp = ConfigPath + ".tmp";
-                            File.WriteAllText(tmp, toWrite);
-                            File.Move(tmp, ConfigPath, overwrite: true);
-                        }
-                    }
-                    catch
-                    {
-                    }
-                    finally
-                    {
-                        System.Threading.Interlocked.Exchange(ref _saveScheduled, 0);
-                        lock (SaveLock)
-                        {
-                            if (_pendingJson != null && System.Threading.Interlocked.Exchange(ref _saveScheduled, 1) == 0)
-                            {
-                                SaveFlushLoop();
-                            }
-                        }
-                    }
-                });
-            }
+            ScheduleFlushLoop();
         }
         catch
         {
         }
     }
 
-    private static void SaveFlushLoop()
+    private static void ScheduleFlushLoop()
     {
+        if (System.Threading.Interlocked.Exchange(ref _saveScheduled, 1) != 0)
+            return;
+
         System.Threading.Tasks.Task.Run(() =>
         {
             try
             {
-                string? toWrite;
-                lock (SaveLock)
+                while (true)
                 {
-                    toWrite = _pendingJson;
-                    _pendingJson = null;
-                }
-                if (toWrite != null)
-                {
-                    var tmp = ConfigPath + ".tmp";
-                    File.WriteAllText(tmp, toWrite);
-                    File.Move(tmp, ConfigPath, overwrite: true);
+                    System.Threading.Thread.Sleep(180);
+                    string? toWrite;
+                    long version;
+                    lock (SaveLock)
+                    {
+                        toWrite = _pendingJson;
+                        version = _pendingVersion;
+                        _pendingJson = null;
+                    }
+                    if (toWrite == null) break;
+                    WriteFileAtomic(toWrite, version);
                 }
             }
-            catch { }
-            finally { System.Threading.Interlocked.Exchange(ref _saveScheduled, 0); }
+            catch
+            {
+            }
+            finally
+            {
+                System.Threading.Interlocked.Exchange(ref _saveScheduled, 0);
+                bool hasMore;
+                lock (SaveLock) hasMore = _pendingJson != null;
+                if (hasMore) ScheduleFlushLoop();
+            }
         });
     }
 
@@ -126,15 +107,27 @@ public static class ConfigService
         {
             Normalize(cfg);
             var json = JsonSerializer.Serialize(cfg, JsonOptions);
+            long version;
             lock (SaveLock)
             {
                 _pendingJson = null;
+                version = ++_pendingVersion;
             }
+            WriteFileAtomic(json, version);
+        }
+        catch { }
+    }
+
+    private static void WriteFileAtomic(string json, long version)
+    {
+        lock (FileIoLock)
+        {
+            if (version < _writtenVersion) return;
             var tmp = ConfigPath + ".tmp";
             File.WriteAllText(tmp, json);
             File.Move(tmp, ConfigPath, overwrite: true);
+            _writtenVersion = version;
         }
-        catch { }
     }
 
     private static void Normalize(AppConfig cfg)
@@ -145,6 +138,7 @@ public static class ConfigService
         cfg.NightContrast = AppConfig.Clamp(cfg.NightContrast);
         cfg.GameBrightness = AppConfig.Clamp(cfg.GameBrightness);
         cfg.GameContrast = AppConfig.Clamp(cfg.GameContrast);
+        cfg.IdleBlackoutMinutes = Math.Clamp(cfg.IdleBlackoutMinutes, 0, 1440);
         if (cfg.PollSeconds < 2) cfg.PollSeconds = 2;
         if (cfg.PollSeconds > 60) cfg.PollSeconds = 60;
         if (cfg.HudStep < 1) cfg.HudStep = 5;
@@ -152,6 +146,7 @@ public static class ConfigService
         if (string.IsNullOrWhiteSpace(cfg.DayStart)) cfg.DayStart = "07:00";
         if (string.IsNullOrWhiteSpace(cfg.NightStart)) cfg.NightStart = "19:00";
         if (string.IsNullOrWhiteSpace(cfg.PreferredModel)) cfg.PreferredModel = "XG27ACMES";
+        cfg.AppProfiles ??= new();
         cfg.Games ??= new();
     }
 }

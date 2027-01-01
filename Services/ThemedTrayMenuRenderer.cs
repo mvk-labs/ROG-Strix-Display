@@ -15,6 +15,9 @@ public sealed class ThemedTrayMenuRenderer : ToolStripProfessionalRenderer
     private const int DwmwcpRoundSmall = 3;
     private const int DwmwaUseImmersiveDarkMode = 20;
 
+    private static readonly Font MenuRegularFont = new("Segoe UI", 9.5f, FontStyle.Regular);
+    private static readonly Font MenuBoldFont = new("Segoe UI", 9.5f, FontStyle.Bold);
+
     private readonly ThemePalette _p;
 
     public ThemedTrayMenuRenderer(ThemePalette palette) : base(new PaletteColorTable(palette))
@@ -31,7 +34,7 @@ public sealed class ThemedTrayMenuRenderer : ToolStripProfessionalRenderer
         menu.ShowCheckMargin = false;
         menu.BackColor = ToDrawingColor(p.BgCard);
         menu.ForeColor = ToDrawingColor(p.TextPrimary);
-        menu.Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
+        menu.Font = MenuRegularFont;
         menu.Padding = new Padding(4, 5, 4, 5);
         menu.Renderer = new ThemedTrayMenuRenderer(p);
 
@@ -43,14 +46,21 @@ public sealed class ThemedTrayMenuRenderer : ToolStripProfessionalRenderer
                 mi.ForeColor = ToDrawingColor(p.TextPrimary);
                 mi.BackColor = ToDrawingColor(p.BgCard);
                 mi.Padding = new Padding(8, 4, 14, 4);
-                if (i == 0) mi.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+                mi.Font = i == 0 ? MenuBoldFont : MenuRegularFont;
             }
         }
 
+        menu.HandleCreated -= OnMenuHandleCreated;
         if (menu.IsHandleCreated)
             ApplyWindowAttributes(menu.Handle, p.IsLight);
         else
-            menu.HandleCreated += (_, _) => ApplyWindowAttributes(menu.Handle, ThemeService.Current.IsLight);
+            menu.HandleCreated += OnMenuHandleCreated;
+    }
+
+    private static void OnMenuHandleCreated(object? sender, EventArgs e)
+    {
+        if (sender is ContextMenuStrip menu && menu.IsHandleCreated)
+            ApplyWindowAttributes(menu.Handle, ThemeService.Current.IsLight);
     }
 
     private static void ApplyWindowAttributes(IntPtr hwnd, bool isLight)
@@ -123,7 +133,14 @@ public sealed class ThemedTrayMenuRenderer : ToolStripProfessionalRenderer
     private static GraphicsPath RoundRect(Rectangle r, int radius)
     {
         var path = new GraphicsPath();
-        var d = radius * 2;
+        if (r.Width <= 0 || r.Height <= 0)
+            return path;
+        var d = Math.Min(radius * 2, Math.Min(r.Width, r.Height));
+        if (d <= 0)
+        {
+            path.AddRectangle(r);
+            return path;
+        }
         path.AddArc(r.X, r.Y, d, d, 180, 90);
         path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
         path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);

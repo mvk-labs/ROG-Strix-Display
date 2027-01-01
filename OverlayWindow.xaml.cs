@@ -20,6 +20,8 @@ public partial class OverlayWindow : Window
 
     private bool _isCollapsed = true;
     private bool _expandLeft;
+    private string _lastThemeId = "";
+    private string _lastDotHex = "";
     private bool _pointerDown;
     private bool _isDragging;
     private bool _suppressNextClick;
@@ -42,6 +44,18 @@ public partial class OverlayWindow : Window
     {
         InitializeComponent();
         Loaded += (_, _) => UpdateDirectionAndClamp();
+        OuterPill.LostMouseCapture += (_, _) =>
+        {
+            if (_pointerDown)
+            {
+                _pointerDown = false;
+                if (_isDragging)
+                {
+                    _isDragging = false;
+                    UpdateDirectionAndClamp();
+                }
+            }
+        };
         ApplyTheme();
         ApplyLayoutState(preserveLogoAnchor: false);
     }
@@ -49,6 +63,7 @@ public partial class OverlayWindow : Window
     public void ApplyTheme()
     {
         var t = ThemeService.Current;
+        _lastThemeId = t.Id;
         try
         {
             var accent = (Color)ColorConverter.ConvertFromString(t.Accent);
@@ -70,15 +85,20 @@ public partial class OverlayWindow : Window
     {
         TxtBrightness.Text = $"%{brightness}";
         TxtMode.Text = modeLabel;
-        ApplyTheme();
-        try
+        if (!string.Equals(_lastThemeId, ThemeService.Current.Id, StringComparison.OrdinalIgnoreCase))
+            ApplyTheme();
+        if (!string.Equals(_lastDotHex, modeDotHex, StringComparison.OrdinalIgnoreCase))
         {
-            var dotColor = (Color)ColorConverter.ConvertFromString(modeDotHex);
-            var dotBrush = new SolidColorBrush(dotColor);
-            dotBrush.Freeze();
-            DotMode.Fill = dotBrush;
+            _lastDotHex = modeDotHex;
+            try
+            {
+                var dotColor = (Color)ColorConverter.ConvertFromString(modeDotHex);
+                var dotBrush = new SolidColorBrush(dotColor);
+                dotBrush.Freeze();
+                DotMode.Fill = dotBrush;
+            }
+            catch { }
         }
-        catch { }
     }
 
     private void ToggleCollapse()

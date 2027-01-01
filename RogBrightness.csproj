@@ -11,7 +11,7 @@
     <RootNamespace>RogBrightness</RootNamespace>
     <Title>ROG Strix Display</Title>
     <Description>ASUS ROG Strix XG27ACMES ve DDC/CI monitörler için görüntü, renk, ses, Gündüz/Gece/Oyun ve yüzen HUD paneli.</Description>
-    <Version>4.1.0</Version>
+    <Version>4.1.1</Version>
     <ApplicationIcon>Assets\rog_icon.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>

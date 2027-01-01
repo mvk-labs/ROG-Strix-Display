@@ -534,7 +534,7 @@ public partial class MainWindow : Window
                 if (_overlayWindow?.IsVisible == true)
                     _overlayWindow.UpdateState(b, _lastModeLabel, _lastModeHex);
                 if (_trayIcon != null)
-                    _trayIcon.Text = $"ROG Strix Display • {_lastModeLabel} %{b}";
+                    SetTrayTooltip($"ROG Strix Display • {_lastModeLabel} %{b}");
             });
         });
     }
@@ -579,7 +579,7 @@ public partial class MainWindow : Window
                     if (_overlayWindow?.IsVisible == true && _lastBrightness >= 0)
                         _overlayWindow.UpdateState(_lastBrightness, _lastModeLabel, _lastModeHex);
                     if (_trayIcon != null && _lastBrightness >= 0)
-                        _trayIcon.Text = $"ROG Strix Display • {_lastModeLabel} %{_lastBrightness}";
+                        SetTrayTooltip($"ROG Strix Display • {_lastModeLabel} %{_lastBrightness}");
                     if (applyInitial)
                         SetFooter($"Monitör yenilendi: {target.Model} (%{_lastBrightness})");
                 }
@@ -821,11 +821,18 @@ public partial class MainWindow : Window
         SetFooter($"{slotName} profili %{val} olarak kaydedildi.");
     }
 
+    private static void CancelCtsSafe(CancellationTokenSource? cts)
+    {
+        if (cts == null) return;
+        try { cts.Cancel(); }
+        catch (ObjectDisposedException) { }
+    }
+
     private void PushBrightnessAsync(int targetB, int? targetC, bool smooth)
     {
         targetB = AppConfig.Clamp(targetB);
         _ddc.PreemptBackgroundReads();
-        _extReadCts?.Cancel();
+        CancelCtsSafe(Volatile.Read(ref _extReadCts));
 
         lock (_writeQueueLock)
         {
@@ -896,7 +903,7 @@ public partial class MainWindow : Window
                             if (_overlayWindow?.IsVisible == true)
                                 _overlayWindow.UpdateState(req.TargetB, _lastModeLabel, _lastModeHex);
                             if (_trayIcon != null)
-                                _trayIcon.Text = $"ROG Strix Display • {_lastModeLabel} %{req.TargetB}";
+                                SetTrayTooltip($"ROG Strix Display • {_lastModeLabel} %{req.TargetB}");
                         });
                     }
                 }
@@ -1006,7 +1013,7 @@ public partial class MainWindow : Window
                     if (_overlayWindow?.IsVisible == true)
                         _overlayWindow.UpdateState(b, _lastModeLabel, _lastModeHex);
                     if (_trayIcon != null)
-                        _trayIcon.Text = $"ROG Strix Display • {_lastModeLabel} %{b}";
+                        SetTrayTooltip($"ROG Strix Display • {_lastModeLabel} %{b}");
                 });
             }
             return;
@@ -1187,12 +1194,17 @@ public partial class MainWindow : Window
             ? (now >= dayStart && now < nightStart)
             : (now >= dayStart || now < nightStart);
 
+    private static readonly Dictionary<string, SolidColorBrush> BrushCache = new(StringComparer.OrdinalIgnoreCase);
+
     private static SolidColorBrush BrushFromHex(string hex)
     {
+        if (BrushCache.TryGetValue(hex, out var cached))
+            return cached;
         try
         {
             var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
             b.Freeze();
+            BrushCache[hex] = b;
             return b;
         }
         catch
@@ -1218,6 +1230,7 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
             Hide();
+            TrimSelfWorkingSet();
             return;
         }
         Cleanup();
@@ -1244,10 +1257,8 @@ public partial class MainWindow : Window
             _isBlackoutActive = false;
         }
         ConfigService.FlushNow(_config);
-        _nudgeDebounceCts?.Cancel();
-        _nudgeDebounceCts?.Dispose();
-        _extReadCts?.Cancel();
-        _extReadCts?.Dispose();
+        CancelCtsSafe(Interlocked.Exchange(ref _nudgeDebounceCts, null));
+        CancelCtsSafe(Interlocked.Exchange(ref _extReadCts, null));
         _cts.Cancel();
         UnregisterHotkeys();
         if (_overlayWindow != null)
@@ -1257,12 +1268,21 @@ public partial class MainWindow : Window
         }
         if (_trayIcon != null)
         {
+            var cms = _trayIcon.ContextMenuStrip;
+            _trayIcon.ContextMenuStrip = null;
             _trayIcon.Visible = false;
             _trayIcon.Dispose();
+            cms?.Dispose();
             _trayIcon = null;
         }
         _trayDrawingIcon?.Dispose();
         _cts.Dispose();
+    }
+
+    private void SetTrayTooltip(string text)
+    {
+        if (_trayIcon == null) return;
+        _trayIcon.Text = text.Length > 120 ? text[..120] : text;
     }
 
     private void SldLive_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -1337,17 +1357,16 @@ public partial class MainWindow : Window
     {
         Interlocked.Exchange(ref _lastUserWriteTick, Environment.TickCount64);
         _ddc.PreemptBackgroundReads();
-        _extReadCts?.Cancel();
+        CancelCtsSafe(Volatile.Read(ref _extReadCts));
         var baseVal = _lastBrightness >= 0 ? _lastBrightness : (int)Math.Round(SldLive.Value);
         var next = AppConfig.Clamp(baseVal + delta);
 
         ApplyManualBrightnessState(next, saveConfigNow: false);
 
         // Hızlı basımlarda I2C hattını yormadan 90ms debounce ile tek yazıcı kuyruğuna gönder
-        _nudgeDebounceCts?.Cancel();
-        _nudgeDebounceCts?.Dispose();
         var cts = new CancellationTokenSource();
-        _nudgeDebounceCts = cts;
+        var prev = Interlocked.Exchange(ref _nudgeDebounceCts, cts);
+        CancelCtsSafe(prev);
         var token = cts.Token;
         var targetVal = next;
         var saveNeeded = !_config.AutoEnabled;
@@ -1360,7 +1379,12 @@ public partial class MainWindow : Window
                 PushBrightnessAsync(targetVal, null, smooth: false);
             }
             catch (OperationCanceledException) { }
-        }, token);
+            finally
+            {
+                Interlocked.CompareExchange(ref _nudgeDebounceCts, null, cts);
+                cts.Dispose();
+            }
+        });
     }
 
     private void MainWindow_PreviewMouseDown(object sender, MouseButtonEventArgs e)
@@ -1709,6 +1733,7 @@ public partial class MainWindow : Window
         _config.DetectD3dFullscreen = ChkD3d.IsChecked == true;
         _config.SmoothTransition = ChkSmooth.IsChecked == true;
         _config.ApplyContrast = ChkContrast.IsChecked == true;
+        var startMinChanged = _config.StartMinimized != (ChkStartMin.IsChecked == true);
         _config.MinimizeToTray = ChkTray.IsChecked == true;
         _config.StartMinimized = ChkStartMin.IsChecked == true;
         _config.EnableHotkeys = ChkHotkeys.IsChecked == true;
@@ -1733,7 +1758,7 @@ public partial class MainWindow : Window
             BtnSaveToProfile.Visibility = Visibility.Collapsed;
         }
 
-        if (StartupService.IsEnabled())
+        if (startMinChanged && StartupService.IsEnabled())
             StartupService.SetEnabled(true, _config.StartMinimized);
 
         ConfigService.Save(_config);
@@ -1784,10 +1809,9 @@ public partial class MainWindow : Window
 
     private void RefreshExtendedStateAsync(bool silent)
     {
-        _extReadCts?.Cancel();
-        _extReadCts?.Dispose();
         var cts = new CancellationTokenSource();
-        _extReadCts = cts;
+        var prev = Interlocked.Exchange(ref _extReadCts, cts);
+        CancelCtsSafe(prev);
         var token = cts.Token;
 
         _extReadInFlight = true;
@@ -1816,12 +1840,16 @@ public partial class MainWindow : Window
                     if (!silent) SetFooter("Monitör ayarları yeniden okundu.");
                 });
             }
+            catch (OperationCanceledException) { }
             finally
             {
-                if (ReferenceEquals(_extReadCts, cts))
+                if (Interlocked.CompareExchange(ref _extReadCts, null, cts) == cts)
+                {
                     _extReadInFlight = false;
+                }
+                cts.Dispose();
             }
-        }, token);
+        });
     }
 
     private void ApplyExtendedStateToUi(MonitorExtendedState st)
@@ -1981,7 +2009,7 @@ public partial class MainWindow : Window
     private void PushVcpAsync(byte vcp, int value, string label, bool refreshAfter)
     {
         _ddc.PreemptBackgroundReads();
-        _extReadCts?.Cancel();
+        CancelCtsSafe(Volatile.Read(ref _extReadCts));
 
         lock (_vcpQueueLock)
         {
@@ -2011,6 +2039,7 @@ public partial class MainWindow : Window
         _config.ShowMiniOverlay = def.ShowMiniOverlay;
         _config.EnableHotkeys = def.EnableHotkeys;
         _config.PreventBlackoutOnMedia = def.PreventBlackoutOnMedia;
+        _config.IdleBlackoutMinutes = def.IdleBlackoutMinutes;
         _config.ApplyToAllMonitors = def.ApplyToAllMonitors;
         _config.DayStart = def.DayStart;
         _config.NightStart = def.NightStart;
@@ -2110,6 +2139,19 @@ public partial class MainWindow : Window
         if (!GetLastInputInfo(ref lii)) return 0;
         var tick = unchecked((uint)Environment.TickCount);
         return unchecked(tick - lii.dwTime);
+    }
+
+    [DllImport("kernel32.dll")]
+    private static extern bool SetProcessWorkingSetSize(IntPtr proc, IntPtr min, IntPtr max);
+
+    private static void TrimSelfWorkingSet()
+    {
+        try
+        {
+            using var proc = System.Diagnostics.Process.GetCurrentProcess();
+            SetProcessWorkingSetSize(proc.Handle, (IntPtr)(-1), (IntPtr)(-1));
+        }
+        catch { }
     }
 
     [DllImport("dwmapi.dll")]

@@ -16,6 +16,7 @@ public partial class App : System.Windows.Application
     private Mutex? _singleInstanceMutex;
     private EventWaitHandle? _showWindowEvent;
     private CancellationTokenSource? _ipcCts;
+    private Task? _wakeTask;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -96,27 +97,35 @@ public partial class App : System.Windows.Application
         var token = _ipcCts.Token;
         var waitEvent = _showWindowEvent;
 
-        Task.Run(() =>
+        _wakeTask = Task.Run(() =>
         {
             WaitHandle[] handles = { waitEvent, token.WaitHandle };
             while (!token.IsCancellationRequested)
             {
-                var idx = WaitHandle.WaitAny(handles);
-                if (idx == 0)
+                try
                 {
-                    window.Dispatcher.BeginInvoke(window.BringToFront);
+                    var idx = WaitHandle.WaitAny(handles);
+                    if (idx == 0)
+                    {
+                        window.Dispatcher.BeginInvoke(window.BringToFront);
+                    }
+                    else
+                    {
+                        break;
+                    }
                 }
-                else
+                catch (ObjectDisposedException)
                 {
                     break;
                 }
             }
-        }, token);
+        });
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
-        _ipcCts?.Cancel();
+        try { _ipcCts?.Cancel(); } catch { }
+        try { _wakeTask?.Wait(500); } catch { }
         _ipcCts?.Dispose();
         _showWindowEvent?.Dispose();
         _singleInstanceMutex?.Dispose();
@@ -145,9 +154,10 @@ public partial class App : System.Windows.Application
         var mediaBlocked = MediaGuardService.ShouldBlockIdleBlackout(
             cfg.Games, cfg.DetectD3dFullscreen, cfg.UseDwcGameList, out var mediaReason);
 
+        var appVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "4.1.1";
         var report = string.Join(Environment.NewLine, new[]
         {
-            "ROG STRIX DISPLAY v4.1 SELF-TEST OK",
+            $"ROG STRIX DISPLAY v{appVersion} SELF-TEST OK",
             $"ConfigPath: {ConfigService.ConfigPath}",
             $"MonitorsFound: {monitors.Count}",
             $"Monitors: {string.Join(" | ", monitors.Select(m => $"{m.Model}@{m.Device} B={m.Brightness}% C={m.Contrast}% Primary={m.IsPrimary}"))}",

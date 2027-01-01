@@ -470,7 +470,8 @@ public sealed class MonitorDdcService
         MonitorEnumProc proc = (hMonitor, _, _, _) =>
         {
             var mi = new MONITORINFOEX { cbSize = (uint)Marshal.SizeOf<MONITORINFOEX>() };
-            GetMonitorInfo(hMonitor, ref mi);
+            if (!GetMonitorInfo(hMonitor, ref mi))
+                return true;
             var isPrimary = (mi.dwFlags & MonitorInfoPrimaryFlag) != 0;
 
             if (!GetNumberOfPhysicalMonitorsFromHMONITOR(hMonitor, out var count) || count == 0)

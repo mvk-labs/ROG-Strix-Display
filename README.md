@@ -4,7 +4,7 @@ ASUS ROG Strix **XG27ACMES** başta olmak üzere **DDC/CI** destekli harici moni
 
 **ASUS DisplayWidget Center** olmadan bağımsız çalışır; parlaklık, kontrast, renk sıcaklığı, doygunluk, keskinlik, gamma, ses ve giriş kaynağını doğrudan donanımdan (**MCCS / Win32 `dxva2.dll`**) kontrol eder.
 
-> **Sürüm:** `v4.1.0` • **Platform:** Windows 10 / 11 (x64, `.NET 8 Desktop Runtime`)
+> **Sürüm:** `v4.1.1` • **Platform:** Windows 10 / 11 (x64, `.NET 8 Desktop Runtime`)
 
 ---
 
@@ -59,7 +59,7 @@ ASUS ROG Strix **XG27ACMES** başta olmak üzere **DDC/CI** destekli harici moni
 ## Kurulum & Çalıştırma
 
 ### Hazır Sürüm (Önerilen)
-1. **Releases** bölümünden **`ROG-Strix-Display-v4.1.0-win-x64.zip`** dosyasını indir ve bir klasöre çıkart.
+1. **Releases** bölümünden **`ROG-Strix-Display-v4.1.1-win-x64.zip`** dosyasını indir ve bir klasöre çıkart.
 2. Sisteminde [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0) kurulu olduğundan emin ol.
 3. **`ROG Parlaklık Kontrol.exe`** dosyasını çalıştır.
 4. Monitör OSD menüsünde **DDC/CI** özelliğinin açık olduğundan emin ol.
